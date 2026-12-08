@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { activity, expenses, OWNER_LIMIT, properties } from '../data';
 import { Badge, Fact, House, Icon, mt, OCC_KIND, OCC_NAMES, split } from '../lib';
 import { useStore } from '../store';
@@ -72,9 +72,11 @@ export function PropertyDetail() {
 
 export function OccurrenceDetail({ admin = false }: { admin?: boolean }) {
   const { id = '' } = useParams();
-  const { occurrences, openModal, advanceOccurrence, say } = useStore();
+  const { occurrences, openModal, advanceOccurrence, removeOccurrence, say } = useStore();
+  const nav = useNavigate();
+  const [confirmDel, setConfirmDel] = useState(false);
   const o = occurrences.find(x => x.id === id);
-  if (!o) return <Navigate to="/manutencao" replace />;
+  if (!o) return <Navigate to={admin ? '/gestor/ocorrencias' : '/manutencao'} replace />;
   const p = propById(o.property)!;
   return (
     <>
@@ -100,6 +102,16 @@ export function OccurrenceDetail({ admin = false }: { admin?: boolean }) {
             <button className="btn pri" style={{ marginTop: 16 }} onClick={() => { advanceOccurrence(o.id); say('Estado actualizado. O proprietário vê a alteração no portal.'); }}>
               {o.status === 0 ? 'Atribuir prestador e iniciar' : 'Marcar como concluída'}
             </button>)}
+          {admin && (
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              {!confirmDel
+                ? <button className="btn" style={{ color: '#b42318', borderColor: '#f1c4bf' }} onClick={() => setConfirmDel(true)}>Eliminar ocorrência</button>
+                : <>
+                    <span className="sm">Eliminar esta ocorrência? Esta acção não pode ser desfeita.</span>
+                    <button className="btn" style={{ background: '#b42318', borderColor: '#b42318', color: '#fff' }} onClick={() => { removeOccurrence(o.id); say('Ocorrência eliminada.'); nav('/gestor/ocorrencias'); }}>Confirmar eliminação</button>
+                    <button className="btn" onClick={() => setConfirmDel(false)}>Cancelar</button>
+                  </>}
+            </div>)}
         </div>
         <div className="card"><h2 style={{ marginBottom: 16 }}>Histórico</h2>
           <ul className="tl">{o.timeline.map(([d, t], i) => <li key={i}><div className="d">{d}</div>{t}</li>)}</ul></div>

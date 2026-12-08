@@ -23,6 +23,7 @@ interface Store {
   say: (t: string) => void;
   addOccurrence: (o: Omit<Occurrence, 'id'>) => void;
   advanceOccurrence: (id: string) => void;
+  removeOccurrence: (id: string) => void;
   registerPayment: (index: number) => void;
 }
 
@@ -42,7 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addOccurrence = useCallback((o: Omit<Occurrence, 'id'>) => {
-    setOcc(list => [{ ...o, id: 'o' + (list.length + 1) }, ...list]);
+    setOcc(list => [{ ...o, id: 'o' + Date.now() }, ...list]);
   }, []);
 
   const advanceOccurrence = useCallback((id: string) => {
@@ -58,14 +59,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const removeOccurrence = useCallback((id: string) => {
+    setOcc(list => list.filter(o => o.id !== id));
+  }, []);
+
   const registerPayment = useCallback((index: number) => {
     setAdmin(list => list.map((p, i) => (i === index ? { ...p, status: 'Pago' } : p)));
   }, []);
 
   const value = useMemo<Store>(() => ({
     occurrences, providers: initialProviders, adminProperties, modal, toast,
-    openModal: setModal, closeModal: () => setModal(null), say, addOccurrence, advanceOccurrence, registerPayment,
-  }), [occurrences, adminProperties, modal, toast, say, addOccurrence, advanceOccurrence, registerPayment]);
+    openModal: setModal, closeModal: () => setModal(null), say, addOccurrence, advanceOccurrence, removeOccurrence, registerPayment,
+  }), [occurrences, adminProperties, modal, toast, say, addOccurrence, advanceOccurrence, removeOccurrence, registerPayment]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
